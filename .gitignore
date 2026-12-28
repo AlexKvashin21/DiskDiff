@@ -1,0 +1,58 @@
+# Rust build output and local toolchain. Keep Cargo.lock for reproducible builds.
+/target/
+/.tools/
+**/*.rs.bk
+*.pdb
+*.exe
+*.profraw
+*.profdata
+/coverage/
+
+# Local DiskDiff data and private reports
+*.ddsnap
+*.partial
+/Snapshots/
+/Reports/
+DiskDiff-report*
+*.ini
+*.log
+*.dmp
+
+# Rider, IntelliJ, Visual Studio, VS Code and local editor state
+.idea/
+*.iml
+*.iws
+*.ipr
+*.DotSettings.user
+.vs/
+.vscode/
+.history/
+*.suo
+*.user
+*.swp
+*.swo
+*~
+*.tmp
+*.bak
+*.orig
+
+# OS metadata
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+!.env.template
+.cargo/credentials.toml
+.cargo/credentials
+
+# Local screenshots and temporary previews
+/temp/
+
+/DiskDiff.counter.json
+/DiskDiff.counter.lock

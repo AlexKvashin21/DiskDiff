@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="147" height="26" role="img" aria-label="Windows 10 / 11">
+  <title>Windows 10 / 11</title>
+  <path fill="#162338" d="M0 0h83v26H0z"/>
+  <path fill="#105bbd" d="M83 0h64v26H83z"/>
+  <g fill="#fff" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" font-weight="bold" text-anchor="middle">
+    <text x="41.5" y="17">Windows</text>
+    <text x="115" y="17">10 / 11</text>
+  </g>
+</svg>

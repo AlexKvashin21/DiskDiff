@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="123" height="26" role="img" aria-label="100% Offline">
+  <title>100% Offline</title>
+  <path fill="#162338" d="M0 0h58v26H0z"/>
+  <path fill="#087061" d="M58 0h65v26H58z"/>
+  <g fill="#fff" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" font-weight="bold" text-anchor="middle">
+    <text x="29" y="17">100%</text>
+    <text x="90.5" y="17">Offline</text>
+  </g>
+</svg>

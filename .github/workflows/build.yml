@@ -1,0 +1,38 @@
+name: Build DiskDiff
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./build.ps1
+      - shell: pwsh
+        run: |
+          "$( (Get-FileHash DiskDiff.exe).Hash )  DiskDiff.exe" | Set-Content SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiskDiff
+          path: |
+            DiskDiff.exe
+            SHA256SUMS.txt
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DiskDiff
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" DiskDiff.exe SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --generate-notes
+

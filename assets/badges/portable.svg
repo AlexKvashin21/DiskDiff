@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="129" height="26" role="img" aria-label="Portable EXE">
+  <title>Portable EXE</title>
+  <path fill="#162338" d="M0 0h81v26H0z"/>
+  <path fill="#1854aa" d="M81 0h48v26H81z"/>
+  <g fill="#fff" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12" font-weight="bold" text-anchor="middle">
+    <text x="40.5" y="17">Portable</text>
+    <text x="105" y="17">EXE</text>
+  </g>
+</svg>
