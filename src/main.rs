@@ -216,7 +216,8 @@ fn primary(ui: &mut Ui, label: &str) -> bool {
     })
     .inner
 }
-const LIMITS: [usize; 4] = [100, 1000, 10000, 50000];
+const LIMITS: [Option<usize>; 5] = [None, Some(100), Some(1000), Some(10000), Some(50000)];
+const PREVIEW_ROWS: usize = 200;
 fn pick(ui: &mut Ui, id: &str, value: &mut usize, labels: &[&str]) {
     egui::ComboBox::from_id_salt(id)
         .selected_text(labels[*value])
@@ -312,7 +313,6 @@ impl App {
         app.home = home;
         app.limited = !admin();
         app.privacy = 1;
-        app.limit = 1;
         app.refresh();
         app
     }
@@ -1137,15 +1137,39 @@ impl App {
             self.filter()
         }
     }
+    fn report_text(&self) -> String {
+        let mut bytes = Vec::new();
+        self.render_report(&mut bytes, None).unwrap();
+        String::from_utf8(bytes).unwrap()
+    }
+    fn export_count(&self) -> usize {
+        let n = self.shown.len();
+        LIMITS[self.limit].unwrap_or(n).min(n)
+    }
     fn generate(&mut self) {
-        self.preview = make(
+        let mut bytes = Vec::new();
+        self.render_report(&mut bytes, Some(PREVIEW_ROWS)).unwrap();
+        self.preview = String::from_utf8(bytes).unwrap();
+    }
+    fn render_report(
+        &self,
+        out: impl std::io::Write,
+        preview_rows: Option<usize>,
+    ) -> std::io::Result<()> {
+        write_report(
+            out,
             self.a.as_ref(),
             self.b.as_ref().unwrap(),
             self.shown.iter().map(|&i| &self.rows[i]),
             self.privacy,
             self.format == 1,
             LIMITS[self.limit],
-        );
+            preview_rows,
+        )
+    }
+    fn save_report(&self, path: &Path) -> std::io::Result<()> {
+        let file = fs::File::create(path)?;
+        self.render_report(std::io::BufWriter::new(file), None)
     }
     fn export(&mut self, ui: &mut Ui) {
         let r = self.ru;
@@ -1155,7 +1179,7 @@ impl App {
             for (id,title,w,value,labels,tip) in [
             ("fmt",tr!(r,"Формат","Format"),width*0.22,&mut self.format,&["Markdown","JSON"][..],tr!(r,"Markdown для чтения, JSON для обработки программами.","Markdown for reading, JSON for software.")),
             ("privacy",tr!(r,"Конфиденциальность отчёта","Report privacy"),width*0.46,&mut self.privacy,&tr!(r,["Без скрытия данных","Скрыть имя пользователя","Скрыть все названия"],["Show full paths","Hide profile name","Hide all names"])[..],tr!(r,"Меняет пути в файле и буфере обмена. Исходный снимок сохраняется без изменений.","Only changes paths in the saved or copied report.")),
-            ("limit",tr!(r,"Записей в отчёте","Report entry limit"),width*0.32,&mut self.limit,&["100","1000","10000","50000"][..],tr!(r,"Максимум файлов и папок при сохранении и копировании. Берутся первые записи после фильтрации и сортировки. Список в программе остаётся полным.","Maximum entries to save or copy, in current filter and sort order. Does not limit the results view."))]{
+            ("limit",tr!(r,"Записей в отчёте","Report entry limit"),width*0.32,&mut self.limit,&[tr!(r,"Без ограничений","No limit"),"100","1000","10000","50000"][..],tr!(r,"Все результаты вкладки «Файлы» или первые N записей с учётом фильтров и сортировки.","All results from Files or the first N entries in the current filter and sort order."))]{
 
             controls::export_box(ui,w,title,id,value,labels,tip);
             }
@@ -1172,7 +1196,7 @@ impl App {
                     .save_file()
                 {
                     if p.extension().is_some_and(|x| x == ext) {
-                        match fs::write(p, &self.preview) {
+                        match self.save_report(&p) {
                             Ok(_) => self.msg = tr!(r, "Сохранено", "Saved").into(),
                             Err(e) => self.msg = e.to_string(),
                         }
@@ -1182,10 +1206,10 @@ impl App {
                 }
             }
             if ui.button(tr!(r, "Копировать", "Copy")).clicked() {
-                ui.ctx().copy_text(self.preview.clone())
+                ui.ctx().copy_text(self.report_text())
             }
             let n = self.shown.len();
-            let count = n.min(LIMITS[self.limit]);
+            let count = self.export_count();
             ui.colored_label(
                 SKY,
                 if r {
@@ -1209,6 +1233,9 @@ impl App {
             ]
         );
         ui.add(egui::Label::new(Text::new(help[self.privacy]).color(SUB)).wrap());
+        if self.export_count() > PREVIEW_ROWS {
+            ui.label(tr!(r,format!("В предпросмотре первые {PREVIEW_ROWS} записей. Сохранение и копирование — по выбранному лимиту."),format!("Preview shows the first {PREVIEW_ROWS} entries. Save and Copy use the selected limit.")));
+        }
         let lines = self.preview.lines().collect::<Vec<_>>();
         egui::ScrollArea::both().show_rows(ui, 16., lines.len(), |ui, range| {
             for j in range {
@@ -1566,10 +1593,10 @@ mod tests {
             assert_eq!(entry.kind(), k);
             assert!(entry.related.is_none());
         }
-        let json = make(Some(&a), &b, rows.iter(), 2, true, 100);
+        let json = make(Some(&a), &b, rows.iter(), 2, true, Some(100));
         assert!(!json.contains("Тест"));
         assert!(serde_json::from_str::<serde_json::Value>(&json).is_ok());
-        assert!(make(None, &b, rows.iter(), 0, false, 100).contains("Тест"));
+        assert!(make(None, &b, rows.iter(), 0, false, Some(100)).contains("Тест"));
         let mut app = App::default();
         app.folder = dir.clone();
         app.lib = vec![a.clone(), b.clone()];
@@ -1585,4 +1612,31 @@ mod tests {
         assert!(sub.join("grow").exists());
         fs::remove_dir_all(dir).unwrap();
     }
+}
+
+#[test]
+fn export_preview_does_not_limit_clipboard_or_file() {
+    let mut app = App::default();
+    app.b = Some(Snap::default());
+    app.format = 1;
+    app.rows = (0..1002)
+        .map(|i| Row {
+            path: format!("item-{i}"),
+            b: Some(Item::default()),
+            ..Row::default()
+        })
+        .collect();
+    app.shown = (1..1002).rev().collect();
+    app.generate();
+    let preview: serde_json::Value = serde_json::from_str(&app.preview).unwrap();
+    assert_eq!(preview["rows"].as_array().unwrap().len(), PREVIEW_ROWS);
+    assert_eq!(preview["exportedEntries"], 1001);
+    let full: serde_json::Value = serde_json::from_str(&app.report_text()).unwrap();
+    assert_eq!(full["rows"].as_array().unwrap().len(), 1001);
+    assert_eq!(full["rows"][0]["path"], "item-1001");
+    assert_eq!(full["rows"][1000]["path"], "item-1");
+    app.limit = 1;
+    assert_eq!(app.export_count(), 100);
+    app.format = 0;
+    assert!(app.report_text().contains("Exported 100 of 1001 entries."));
 }

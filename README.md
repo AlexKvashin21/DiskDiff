@@ -45,7 +45,7 @@ When Windows asks for administrator permission, choose **Yes** to scan more fold
 
 ## Export and privacy
 
-Open **Export** to preview, save or copy Markdown or JSON. The entry limit applies to the first results in the current **Files** filter and sort order. It does not change the snapshot.
+Open **Export** to save or copy Markdown or JSON. **No limit** (default) includes all results in the current **Files** filter and sort order. Choose a numeric limit for a shorter report. The preview shows up to 200 entries. JSON uses `"limit": null` for unlimited exports.
 
 - **Show full paths** keeps the original paths.
 - **Hide profile name** masks profile paths. File and folder names can still reveal personal data.
